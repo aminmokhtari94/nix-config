@@ -28,7 +28,6 @@ in
     # xdg.configFile."nvim/plugin/statusline.lua".source =
     #   ./galaxy-line-embark.lua;
     #
-    programs.yazi.enable = true;
     xdg.configFile."tmux/statusline.tmux".source = ./tmux;
     #
     # xdg.configFile."kitty/themes/theme.conf".source =

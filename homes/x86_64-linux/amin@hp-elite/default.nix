@@ -74,7 +74,7 @@ in
   xdg.configFile."hypr/hyprland.lua".force = true;
 
   default = {
-    theme.name = "embarl";
+    theme.name = "embark";
     gpg.enable = false;
     kube.enable = true;
     # vpn.enable = true;

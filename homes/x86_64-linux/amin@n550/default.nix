@@ -11,7 +11,7 @@
   #systemd.user.startServices = "sd-switch";
 
   default = {
-    theme.name = "embarl";
+    theme.name = "embark";
     gpg.enable = false;
     kube.enable = true;
     vpn.enable = true;
