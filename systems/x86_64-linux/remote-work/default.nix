@@ -21,6 +21,8 @@
     settings.PasswordAuthentication = false;
     settings.ClientAliveInterval = 30;
     settings.ClientAliveCountMax = 3;
+    # let reverse tunnels
+    settings.GatewayPorts = "clientspecified";
   };
 
   # Set your time zone.
