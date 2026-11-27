@@ -8,6 +8,11 @@
     stateVersion = "25.05";
   };
 
+  programs.yazi = {
+    enable = true;
+    enableZshIntegration = true;
+  };
+
   default = {
     theme.name = "inspored";
     gpg.enable = false;
