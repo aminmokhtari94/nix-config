@@ -28,8 +28,8 @@ in
   # Terminal file browser with image/video/audio preview (kitty graphics, via tmux passthrough)
   programs.yazi = {
     enable = true;
-    enableZshIntegration = true;
-    shellWrapperName = "y";
+    # HM's wrapper uses a 5-X mktemp template, which busybox mktemp rejects; see programs.zsh below
+    enableZshIntegration = false;
 
     # nixpkgs' yazi wrapper already ships ffmpeg, imagemagick, poppler, resvg, chafa, 7zz
     extraPackages = with pkgs; [
@@ -118,4 +118,16 @@ in
       }
     ];
   };
+
+  # `y`: open yazi and cd into the directory it was left in
+  programs.zsh.initContent = ''
+    function y() {
+      local tmp="$(mktemp -t "yazi-cwd.XXXXXX")" cwd
+      command yazi "$@" --cwd-file="$tmp"
+      if cwd="$(<"$tmp")" && [ -n "$cwd" ] && [ "$cwd" != "$PWD" ]; then
+        builtin cd -- "$cwd"
+      fi
+      rm -f -- "$tmp"
+    }
+  '';
 }
