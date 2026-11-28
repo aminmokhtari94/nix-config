@@ -294,6 +294,12 @@ in {
 
   # services.xserver.videoDrivers = ["amdgpu"];
 
+  hardware.bluetooth = {
+    enable = true;
+    powerOnBoot = true;
+  };
+  services.blueman.enable = true;
+
   services.upower = {
     enable = true;
     usePercentageForPolicy = true;
