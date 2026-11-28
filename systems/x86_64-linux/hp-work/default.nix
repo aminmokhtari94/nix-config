@@ -38,14 +38,14 @@
   networking.networkmanager = {
     enable = true;
     plugins = with pkgs; [
-      networkmanager-fortisslvpn
+      # networkmanager-fortisslvpn  # marked insecure (CVE-2026-91839); no Forti connections in use
       networkmanager-iodine
       networkmanager-l2tp
       networkmanager-openconnect
       networkmanager-openvpn
-      networkmanager-sstp
+      # networkmanager-sstp  # marked insecure (CVE-2026-91838); no SSTP connections in use
       networkmanager-strongswan
-      networkmanager-vpnc
+      # networkmanager-vpnc  # marked insecure; no vpnc connections in use
     ];
   };
 
@@ -122,6 +122,11 @@
   services.dbus.enable = true;
   programs.dconf.enable = true;
 
+  # Secret Service (org.freedesktop.secrets) for apps that keep credentials in
+  # the OS keychain; unlocked at login by SDDM's PAM stack.
+  services.gnome.gnome-keyring.enable = true;
+  security.pam.services.sddm.enableGnomeKeyring = true;
+
   # needs to be install on NixOS Module
   # Without this, you may have issues with XDG Portals, or missing session files in your Display Manager.
   programs.hyprland.enable = true;
@@ -148,6 +153,45 @@
     # use the example session manager (no others are packaged yet so this is enabled by default,
     # no need to redefine it in your config for now)
     #media-session.enable = true;
+  };
+
+  # bluetoothd.  Needed by bluetoothctl, bleak and Chromium's Web Bluetooth —
+  # attaching the HCI controller only registers it with the kernel; everything
+  # above that talks to the daemon over D-Bus.
+  hardware.bluetooth.enable = true;
+  services.blueman.enable = true;
+
+  # This box has no Bluetooth radio.  The adapter is an ESP32-WROOM-32 running
+  # ESP-IDF's controller_hci_uart_esp32, reached over a second CH340 wired to
+  # UART1 (GPIO 5/18 data, 19/23 RTS/CTS — the controller requires flow
+  # control).  udev tags it /dev/esp32-hci and starts this unit; the wiring and
+  # the firmware are in ~/work/embedded/esp32-shell/README.md.
+  #
+  # hciattach, NOT btattach.  btattach sets the baud by ORing the B* constant
+  # into c_cflag and never fills c_ispeed/c_ospeed, which glibc 2.42 now takes
+  # the rate from, so the tty lands at "ispeed 19200 / ospeed 0" — B0, i.e.
+  # hang up the line — at every speed including its own default.  The
+  # controller then misses the kernel's automatic power-on right after
+  # registration, and that open is what announces the index to the management
+  # API: the adapter works for `hcitool lescan` (raw HCI socket) while
+  # `bluetoothctl show` says "No default controller available" forever, and
+  # restarting bluetoothd cannot fix it.  hciattach sets the speed with
+  # cfsetospeed()/cfsetispeed() and is unaffected.  bluez 5.86 + glibc 2.42,
+  # diagnosed 2026-09-09.
+  systemd.services.esp32-hci = {
+    description = "Attach the ESP32 HCI controller as a Bluetooth adapter";
+    bindsTo = [ "dev-esp32\\x2dhci.device" ];
+    after = [ "dev-esp32\\x2dhci.device" ];
+    before = [ "bluetooth.service" ];
+    serviceConfig = {
+      # -n keeps it in the foreground for systemd.  "any" is the generic H4
+      # profile — NULL init/post hooks, so no vendor commands get sent to a
+      # controller that would not understand them.  No `hciconfig up` here:
+      # once the index is announced, bluetoothd powers the adapter itself.
+      ExecStart = "${pkgs.bluez}/bin/hciattach -n -s 921600 /dev/esp32-hci any 921600 flow";
+      Restart = "on-failure";
+      RestartSec = 2;
+    };
   };
 
   # Enable automatic garbage collection for store paths older than 7 days.
@@ -252,6 +296,12 @@
     # Allow flashing the Quectel EC200U via QDloader without sudo.
     SUBSYSTEM=="usb", ATTR{idVendor}=="2c7c", ATTR{idProduct}=="0901", GROUP="dialout", MODE="0660"
     SUBSYSTEM=="usb", ATTR{idVendor}=="0525", ATTR{idProduct}=="a4a7", GROUP="dialout", MODE="0660"
+
+    # The ESP32 BLE dongle's CH340.  Both it and the devkit's own CH340 are
+    # 1a86:7523 with no serial number, so the USB port path is the only thing
+    # that tells them apart -- move the cable to another socket and this stops
+    # matching (check `udevadm info -a -n /dev/ttyUSBn | grep KERNELS`).
+    SUBSYSTEM=="tty", ACTION=="add", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="7523", KERNELS=="1-13:1.0", SYMLINK+="esp32-hci", TAG+="systemd", ENV{SYSTEMD_WANTS}+="esp32-hci.service"
   '';
 
   # networking.proxy.default = "http://localhost:2080";
