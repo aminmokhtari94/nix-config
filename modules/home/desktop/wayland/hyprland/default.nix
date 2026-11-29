@@ -730,6 +730,9 @@ in
 
             (mkBind [ "Pause" ] (exec "${hyprlock} --grace 5"))
             (mkBind [ "CTRL" "SHIFT" "Pause" ] (exec "${loginctl} lock-session & ${systemctl} suspend"))
+            # Laptops without Pause (hp-elite)
+            (mkBind [ "mainMod" "SHIFT" "escape" ] (exec "${hyprlock} --grace 5"))
+            (mkBind [ "mainMod" "CTRL" "SHIFT" "escape" ] (exec "${loginctl} lock-session & ${systemctl} suspend"))
             (mkBind [ "mainMod" "ALT" "CTRL" "equal" ] (exec "swaync-client -d -sw"))
             (mkBind [ "mainMod" "ALT" "CTRL" "n" ] (exec "swaync-client -t -sw"))
             (mkBind [ "mainMod" "ALT" "CTRL" "backspace" ] (exec "swaync-client -C"))
@@ -738,6 +741,10 @@ in
             (mkBind [ "Print" ] (exec "screenshot area"))
             (mkBind [ "SHIFT" "Print" ] (exec "screenshot screen"))
             (mkBind [ "ALT" "Print" ] (exec "screenshot active"))
+            # Laptops without Print (hp-elite)
+            (mkBind [ "mainMod" "SHIFT" "p" ] (exec "screenshot area"))
+            (mkBind [ "mainMod" "CTRL" "p" ] (exec "screenshot screen"))
+            (mkBind [ "mainMod" "ALT" "p" ] (exec "screenshot active"))
 
             (mkBindWith [ "mainMod" "mouse:272" ] "hl.dsp.window.drag()" { mouse = true; })
             (mkBindWith [ "mainMod" "mouse:273" ] "hl.dsp.window.resize()" { mouse = true; })
