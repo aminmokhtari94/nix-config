@@ -52,10 +52,19 @@ with lib; let
     ++ optional cfg.lockOnStart "${lockBin}";
 
   # Same styled hyprlock as the Hyprland session (config: ~/.config/hypr/hyprlock.conf).
-  # Guarded so repeated triggers never stack a second locker.
+  # Guarded so repeated triggers never stack a second locker. Monitors are
+  # powered off once the lock surface is up (any input wakes them again).
   lockBin = toString (pkgs.writeShellScript "niri-lock" ''
-    ${pkgs.procps}/bin/pidof hyprlock >/dev/null || exec ${pkgs.hyprlock}/bin/hyprlock "$@"
+    ${pidof} hyprlock >/dev/null && exit 0
+    ${pkgs.hyprlock}/bin/hyprlock "$@" &
+    pid=$!
+    ${pkgs.coreutils}/bin/sleep 2
+    kill -0 "$pid" 2>/dev/null && ${niri} msg action power-off-monitors
+    wait "$pid"
   '');
+  # Blank again if the screen was woken while locked and then left alone.
+  blankIfLocked = "${pidof} hyprlock >/dev/null && ${niri} msg action power-off-monitors";
+  pidof = "${pkgs.procps}/bin/pidof";
   loginctl = "${pkgs.systemd}/bin/loginctl";
   # The system niri (programs.niri), so `niri msg` matches the running compositor.
   niri = "/run/current-system/sw/bin/niri";
@@ -102,7 +111,7 @@ in {
     services.playerctld.enable = true;
     services.cliphist.enable = true;
 
-    # Lock after 5 min idle, monitors off after 6; niri only.
+    # Lock after 5 min idle, monitors off after 6 (or 30 s when locked); niri only.
     systemd.user.services.swayidle-niri = {
       Unit = {
         Description = "swayidle (niri)";
@@ -113,6 +122,7 @@ in {
       Service = {
         ExecStart = concatStringsSep " " [
           "${pkgs.swayidle}/bin/swayidle -w"
+          "timeout 30 ${escapeShellArg blankIfLocked}"
           "timeout 300 ${escapeShellArg "${loginctl} lock-session"}"
           "timeout 360 ${escapeShellArg "${niri} msg action power-off-monitors"}"
           "before-sleep ${escapeShellArg "${loginctl} lock-session"}"
@@ -358,8 +368,8 @@ in {
             XF86Calculator { spawn "gnome-calculator"; }
             Mod+KP_Enter { spawn "gnome-calculator"; }
 
-            XF86MonBrightnessDown allow-when-locked=true { spawn "${pkgs.brightnessctl}/bin/brightnessctl" "set" "10-"; }
-            XF86MonBrightnessUp allow-when-locked=true { spawn "${pkgs.brightnessctl}/bin/brightnessctl" "set" "+10"; }
+            XF86MonBrightnessDown allow-when-locked=true { spawn "${pkgs.brightnessctl}/bin/brightnessctl" "set" "5%-"; }
+            XF86MonBrightnessUp allow-when-locked=true { spawn "${pkgs.brightnessctl}/bin/brightnessctl" "set" "+5%"; }
 
             Mod+Ctrl+W { spawn "wallpaper-manager" "download"; }
 

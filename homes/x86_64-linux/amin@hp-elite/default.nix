@@ -71,8 +71,6 @@ in
     Install.WantedBy = [ "timers.target" ];
   };
 
-  xdg.configFile."hypr/hyprland.lua".force = true;
-
   default = {
     theme.name = "embark";
     gpg.enable = false;
@@ -93,11 +91,6 @@ in
         # default.twindesk # disabled: pinned AppImage hash mismatch
       ];
       wayland = {
-        hyprland = {
-          enable = true;
-          autostart = [ "Throne" ];
-          layout = "scrolling";
-        };
         niri = {
           enable = true;
           autostart = [ "Throne" ];
@@ -114,10 +107,6 @@ in
       wayland.launcher = {
         enable = true;
         backend = "fuzzel";
-      };
-      wayland.shaders = {
-        enable = true;
-        style = "vignette"; # try "crt" or "warm"
       };
       swaync.enable = true;
       nm-applet.enable = true;
