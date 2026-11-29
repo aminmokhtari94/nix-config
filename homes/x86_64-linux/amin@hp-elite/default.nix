@@ -90,7 +90,7 @@ in
       apps = with pkgs; [
         # postman
         prismlauncher
-        default.twindesk
+        # default.twindesk # disabled: pinned AppImage hash mismatch
       ];
       wayland = {
         hyprland = {
