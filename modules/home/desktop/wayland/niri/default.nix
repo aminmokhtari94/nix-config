@@ -48,7 +48,12 @@ with lib; let
     ++ [
       "kitty"
     ]
-    ++ cfg.autostart;
+    ++ cfg.autostart
+    ++ optional cfg.lockOnStart "${swaylockBin} -f";
+
+  swaylockBin = "${pkgs.swaylock}/bin/swaylock";
+  # The system niri (programs.niri), so `niri msg` matches the running compositor.
+  niri = "/run/current-system/sw/bin/niri";
 
   startupConfig = concatMapStringsSep "\n" (cmd: "spawn-sh-at-startup ${kdlString cmd}") startupCommands;
 
@@ -64,6 +69,12 @@ in {
       type = listOf str;
       default = [];
       description = "List of shell commands to start at niri startup";
+    };
+
+    lockOnStart = mkOption {
+      type = bool;
+      default = false;
+      description = "Run swaylock when niri starts (for use with display-manager auto-login)";
     };
   };
 
@@ -85,6 +96,28 @@ in {
 
     services.playerctld.enable = true;
     services.cliphist.enable = true;
+
+    # Lock after 5 min idle, monitors off after 6; niri only.
+    systemd.user.services.swayidle-niri = {
+      Unit = {
+        Description = "swayidle (niri)";
+        PartOf = ["graphical-session.target"];
+        After = ["graphical-session.target"];
+        ConditionEnvironment = ["WAYLAND_DISPLAY" "XDG_CURRENT_DESKTOP=niri"];
+      };
+      Service = {
+        ExecStart = concatStringsSep " " [
+          "${pkgs.swayidle}/bin/swayidle -w"
+          "timeout 300 ${escapeShellArg "${swaylockBin} -f"}"
+          "timeout 360 ${escapeShellArg "${niri} msg action power-off-monitors"}"
+          "before-sleep ${escapeShellArg "${swaylockBin} -f"}"
+          "lock ${escapeShellArg "${swaylockBin} -f"}"
+        ];
+        Restart = "always";
+        RestartSec = 10;
+      };
+      Install.WantedBy = ["graphical-session.target"];
+    };
 
     xdg.configFile."niri/config.kdl" = {
       force = true;

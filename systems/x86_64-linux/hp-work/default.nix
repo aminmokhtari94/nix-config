@@ -119,6 +119,15 @@
     enable = true;
     wayland.enable = true;
   };
+  # Unattended boots (power loss) go straight into Hyprland so autostart apps
+  # run; the session locks itself at start (lockOnStart in the home config)
+  # and hypridle turns the monitors off.
+  services.displayManager.autoLogin = {
+    enable = true;
+    user = "amin";
+  };
+  # "hyprland" or "niri"; both lock on start via their home-manager modules.
+  services.displayManager.defaultSession = "hyprland";
   services.dbus.enable = true;
   programs.dconf.enable = true;
 
@@ -130,6 +139,7 @@
   # needs to be install on NixOS Module
   # Without this, you may have issues with XDG Portals, or missing session files in your Display Manager.
   programs.hyprland.enable = true;
+  programs.niri.enable = true;
   xdg.portal = {
     extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
   };

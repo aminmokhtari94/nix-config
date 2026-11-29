@@ -124,6 +124,12 @@ in
       description = "List of applications to start at hyprland startup";
     };
 
+    lockOnStart = mkOption {
+      type = bool;
+      default = false;
+      description = "Run hyprlock when Hyprland starts (for use with display-manager auto-login)";
+    };
+
     layout = mkOption {
       type = enum [
         "dwindle"
@@ -189,6 +195,11 @@ in
         ];
       };
     };
+    # hypridle drives Hyprland-only DPMS; keep it out of other sessions (niri).
+    systemd.user.services.hypridle.Unit.ConditionEnvironment = lib.mkForce [
+      "WAYLAND_DISPLAY"
+      "XDG_CURRENT_DESKTOP=Hyprland"
+    ];
     programs.hyprlock = {
       enable = true;
       settings = {
@@ -270,7 +281,8 @@ in
             "hyprctl setcursor Bibata-Modern-Ice 22"
             "kitty"
           ]
-          ++ cfg.autostart;
+          ++ cfg.autostart
+          ++ lib.optional cfg.lockOnStart hyprlock;
           env = name: value: {
             _args = [
               name

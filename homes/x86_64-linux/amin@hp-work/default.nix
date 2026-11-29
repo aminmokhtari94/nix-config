@@ -34,10 +34,12 @@
         hyprland = {
           enable = true;
           autostart = [ "Throne" ];
+          lockOnStart = true; # system auto-logs in after power loss
         };
         niri = {
           enable = true;
           autostart = [ "Throne" ];
+          lockOnStart = true;
         };
       };
       browser.enable = true;
