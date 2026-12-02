@@ -297,6 +297,7 @@ in {
             Mod+Z { focus-workspace "notes"; }
             Mod+Period { spawn-sh "wl-paste >> $JOURNALS/$(date +%Y-%m-%d).md && notify-send \"pasted into $(date +%Y-%m-%d).md!\""; }
             Mod+V { spawn-sh "cliphist list | fuzzel --dmenu | cliphist decode | wl-copy"; }
+            Mod+Shift+V { spawn "ssh-paste-image" "remote-work"; }
 
             Mod+H { focus-column-left; }
             Mod+L { focus-column-right; }

@@ -724,6 +724,7 @@ in
             (mkBind [ "XF86MonBrightnessUp" ] (exec "${pkgs.brightnessctl}/bin/brightnessctl set +10"))
 
             (mkBind [ "mainMod" "CTRL" "w" ] (exec "wallpaper-manager download"))
+            (mkBind [ "mainMod" "SHIFT" "v" ] (exec "ssh-paste-image remote-work"))
 
             (mkBind [ "mainMod" "bracketright" ] (focusMonitor "r"))
             (mkBind [ "mainMod" "bracketleft" ] (focusMonitor "l"))

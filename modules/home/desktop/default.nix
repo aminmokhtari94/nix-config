@@ -23,6 +23,7 @@ in
       with pkgs;
       [
         default.wallpaper-manager
+        default.ssh-paste-image
         # files & multimedia
         nautilus
         mpv
