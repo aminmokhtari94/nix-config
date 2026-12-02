@@ -111,7 +111,10 @@ in {
     services.playerctld.enable = true;
     services.cliphist.enable = true;
 
-    # Lock after 5 min idle, monitors off after 6 (or 30 s when locked); niri only.
+    # After 5 min idle: lock with a 30 s grace period; lockBin powers the
+    # monitors off ~2 s in, so the screen is dark well before the grace ends and
+    # any input within it dismisses the lock without a password. While locked,
+    # re-blank after 30 s idle. niri only.
     systemd.user.services.swayidle-niri = {
       Unit = {
         Description = "swayidle (niri)";
@@ -121,10 +124,11 @@ in {
       };
       Service = {
         ExecStart = concatStringsSep " " [
-          "${pkgs.swayidle}/bin/swayidle -w"
+          # No -w: lockBin blocks until unlock, and with -w swayidle would queue
+          # idle events behind it and replay them (e.g. power-off) after unlocking.
+          "${pkgs.swayidle}/bin/swayidle"
           "timeout 30 ${escapeShellArg blankIfLocked}"
-          "timeout 300 ${escapeShellArg "${loginctl} lock-session"}"
-          "timeout 360 ${escapeShellArg "${niri} msg action power-off-monitors"}"
+          "timeout 300 ${escapeShellArg "${lockBin} --grace 30"}"
           "before-sleep ${escapeShellArg "${loginctl} lock-session"}"
           "lock ${escapeShellArg "${lockBin}"}"
         ];

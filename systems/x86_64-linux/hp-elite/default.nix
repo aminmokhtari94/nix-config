@@ -280,6 +280,7 @@ in {
   # Without this, you may have issues with XDG Portals, or missing session files in your Display Manager.
   programs.hyprland.enable = false;
   programs.niri.enable = true;
+  virtualisation.waydroid.enable = true;
   xdg.portal = {
     extraPortals = [pkgs.xdg-desktop-portal-gtk];
   };
