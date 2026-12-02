@@ -49,9 +49,23 @@ with lib; let
       "kitty"
     ]
     ++ cfg.autostart
-    ++ optional cfg.lockOnStart "${swaylockBin} -f";
+    ++ optional cfg.lockOnStart "${lockBin}";
 
-  swaylockBin = "${pkgs.swaylock}/bin/swaylock";
+  # Same styled hyprlock as the Hyprland session (config: ~/.config/hypr/hyprlock.conf).
+  # Guarded so repeated triggers never stack a second locker. Monitors are
+  # powered off once the lock surface is up (any input wakes them again).
+  lockBin = toString (pkgs.writeShellScript "niri-lock" ''
+    ${pidof} hyprlock >/dev/null && exit 0
+    ${pkgs.hyprlock}/bin/hyprlock "$@" &
+    pid=$!
+    ${pkgs.coreutils}/bin/sleep 2
+    kill -0 "$pid" 2>/dev/null && ${niri} msg action power-off-monitors
+    wait "$pid"
+  '');
+  # Blank again if the screen was woken while locked and then left alone.
+  blankIfLocked = "${pidof} hyprlock >/dev/null && ${niri} msg action power-off-monitors";
+  pidof = "${pkgs.procps}/bin/pidof";
+  loginctl = "${pkgs.systemd}/bin/loginctl";
   # The system niri (programs.niri), so `niri msg` matches the running compositor.
   niri = "/run/current-system/sw/bin/niri";
 
@@ -74,7 +88,7 @@ in {
     lockOnStart = mkOption {
       type = bool;
       default = false;
-      description = "Run swaylock when niri starts (for use with display-manager auto-login)";
+      description = "Run hyprlock when niri starts (for use with display-manager auto-login)";
     };
   };
 
@@ -84,7 +98,7 @@ in {
       wtype
 
       swaybg
-      swaylock
+      hyprlock
       xwayland-satellite
 
       fastfetch
@@ -97,7 +111,7 @@ in {
     services.playerctld.enable = true;
     services.cliphist.enable = true;
 
-    # Lock after 5 min idle, monitors off after 6; niri only.
+    # Lock after 5 min idle, monitors off after 6 (or 30 s when locked); niri only.
     systemd.user.services.swayidle-niri = {
       Unit = {
         Description = "swayidle (niri)";
@@ -108,10 +122,11 @@ in {
       Service = {
         ExecStart = concatStringsSep " " [
           "${pkgs.swayidle}/bin/swayidle -w"
-          "timeout 300 ${escapeShellArg "${swaylockBin} -f"}"
+          "timeout 30 ${escapeShellArg blankIfLocked}"
+          "timeout 300 ${escapeShellArg "${loginctl} lock-session"}"
           "timeout 360 ${escapeShellArg "${niri} msg action power-off-monitors"}"
-          "before-sleep ${escapeShellArg "${swaylockBin} -f"}"
-          "lock ${escapeShellArg "${swaylockBin} -f"}"
+          "before-sleep ${escapeShellArg "${loginctl} lock-session"}"
+          "lock ${escapeShellArg "${lockBin}"}"
         ];
         Restart = "always";
         RestartSec = 10;
@@ -354,16 +369,19 @@ in {
             XF86Calculator { spawn "gnome-calculator"; }
             Mod+KP_Enter { spawn "gnome-calculator"; }
 
-            XF86MonBrightnessDown allow-when-locked=true { spawn "${pkgs.brightnessctl}/bin/brightnessctl" "set" "10-"; }
-            XF86MonBrightnessUp allow-when-locked=true { spawn "${pkgs.brightnessctl}/bin/brightnessctl" "set" "+10"; }
+            XF86MonBrightnessDown allow-when-locked=true { spawn "${pkgs.brightnessctl}/bin/brightnessctl" "set" "5%-"; }
+            XF86MonBrightnessUp allow-when-locked=true { spawn "${pkgs.brightnessctl}/bin/brightnessctl" "set" "+5%"; }
 
             Mod+Ctrl+W { spawn "wallpaper-manager" "download"; }
 
             Mod+BracketRight { focus-monitor-right; }
             Mod+BracketLeft { focus-monitor-left; }
 
-            Pause { spawn "swaylock" "-f"; }
-            Ctrl+Shift+Pause { spawn-sh "swaylock -f & systemctl suspend"; }
+            Pause { spawn "${lockBin}" "--grace" "5"; }
+            Ctrl+Shift+Pause { spawn-sh "${loginctl} lock-session && systemctl suspend"; }
+            // Laptops without Pause (hp-elite)
+            Mod+Shift+Escape { spawn "${lockBin}" "--grace" "5"; }
+            Mod+Ctrl+Shift+Escape { spawn-sh "${loginctl} lock-session && systemctl suspend"; }
             Mod+Alt+Ctrl+Equal { spawn "swaync-client" "-d" "-sw"; }
             Mod+Alt+Ctrl+N { spawn "swaync-client" "-t" "-sw"; }
             Mod+Alt+Ctrl+BackSpace { spawn "swaync-client" "-C"; }
@@ -372,6 +390,10 @@ in {
             Print { screenshot; }
             Shift+Print { screenshot-screen; }
             Alt+Print { screenshot-window; }
+            // Laptops without Print (hp-elite)
+            Mod+Shift+P { screenshot; }
+            Mod+Ctrl+P { screenshot-screen; }
+            Mod+Alt+P { screenshot-window; }
 
             Mod+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
         }

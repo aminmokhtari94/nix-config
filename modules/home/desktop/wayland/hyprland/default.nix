@@ -200,52 +200,6 @@ in
       "WAYLAND_DISPLAY"
       "XDG_CURRENT_DESKTOP=Hyprland"
     ];
-    programs.hyprlock = {
-      enable = true;
-      settings = {
-        general = {
-          disable_loading_bar = true;
-          hide_cursor = true;
-          no_fade_in = false;
-          ignore_empty_input = true;
-        };
-
-        background = [
-          {
-            path = "screenshot";
-            blur_passes = 3;
-            blur_size = 8;
-          }
-        ];
-
-        label = {
-          text = "$LAYOUT";
-          color = "rgba(200, 200, 200, 1.0)";
-          font_size = 14;
-          font_family = "Noto Sans";
-          position = "0, 10";
-          halign = "center";
-          valign = "bottom";
-        };
-
-        input-field = [
-          {
-            size = "200, 50";
-            position = "0, -80";
-            monitor = "";
-            dots_center = true;
-            fade_on_empty = false;
-            font_color = "rgb(202, 211, 245)";
-            inner_color = "rgb(91, 96, 120)";
-            outer_color = "rgb(24, 25, 38)";
-            outline_thickness = 5;
-            placeholder_text = "Password...";
-            shadow_passes = 2;
-          }
-        ];
-      };
-    };
-
     services.hyprpaper = {
       enable = true;
       settings = {
@@ -720,8 +674,8 @@ in
             (mkBind [ "XF86Calculator" ] (exec "gnome-calculator"))
             (mkBind [ "mainMod" "KP_ENTER" ] (exec "gnome-calculator"))
 
-            (mkBind [ "XF86MonBrightnessDown" ] (exec "${pkgs.brightnessctl}/bin/brightnessctl set 10-"))
-            (mkBind [ "XF86MonBrightnessUp" ] (exec "${pkgs.brightnessctl}/bin/brightnessctl set +10"))
+            (mkBind [ "XF86MonBrightnessDown" ] (exec "${pkgs.brightnessctl}/bin/brightnessctl set 5%-"))
+            (mkBind [ "XF86MonBrightnessUp" ] (exec "${pkgs.brightnessctl}/bin/brightnessctl set +5%"))
 
             (mkBind [ "mainMod" "CTRL" "w" ] (exec "wallpaper-manager download"))
             (mkBind [ "mainMod" "SHIFT" "v" ] (exec "ssh-paste-image remote-work"))
@@ -731,6 +685,9 @@ in
 
             (mkBind [ "Pause" ] (exec "${hyprlock} --grace 5"))
             (mkBind [ "CTRL" "SHIFT" "Pause" ] (exec "${loginctl} lock-session & ${systemctl} suspend"))
+            # Laptops without Pause (hp-elite)
+            (mkBind [ "mainMod" "SHIFT" "escape" ] (exec "${hyprlock} --grace 5"))
+            (mkBind [ "mainMod" "CTRL" "SHIFT" "escape" ] (exec "${loginctl} lock-session & ${systemctl} suspend"))
             (mkBind [ "mainMod" "ALT" "CTRL" "equal" ] (exec "swaync-client -d -sw"))
             (mkBind [ "mainMod" "ALT" "CTRL" "n" ] (exec "swaync-client -t -sw"))
             (mkBind [ "mainMod" "ALT" "CTRL" "backspace" ] (exec "swaync-client -C"))
@@ -739,6 +696,10 @@ in
             (mkBind [ "Print" ] (exec "screenshot area"))
             (mkBind [ "SHIFT" "Print" ] (exec "screenshot screen"))
             (mkBind [ "ALT" "Print" ] (exec "screenshot active"))
+            # Laptops without Print (hp-elite)
+            (mkBind [ "mainMod" "SHIFT" "p" ] (exec "screenshot area"))
+            (mkBind [ "mainMod" "CTRL" "p" ] (exec "screenshot screen"))
+            (mkBind [ "mainMod" "ALT" "p" ] (exec "screenshot active"))
 
             (mkBindWith [ "mainMod" "mouse:272" ] "hl.dsp.window.drag()" { mouse = true; })
             (mkBindWith [ "mainMod" "mouse:273" ] "hl.dsp.window.resize()" { mouse = true; })

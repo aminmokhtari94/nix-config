@@ -278,7 +278,7 @@ in {
 
   # needs to be install on NixOS Module
   # Without this, you may have issues with XDG Portals, or missing session files in your Display Manager.
-  programs.hyprland.enable = true;
+  programs.hyprland.enable = false;
   programs.niri.enable = true;
   xdg.portal = {
     extraPortals = [pkgs.xdg-desktop-portal-gtk];
@@ -387,8 +387,8 @@ in {
       "docker"
       "dialout"
       "networkmanager"
-      "input" # TwinDesk: evdev capture
-      "uinput" # TwinDesk: input injection
+      # "input" # TwinDesk: evdev capture (disabled)
+      # "uinput" # TwinDesk: input injection (disabled)
     ]; # Enable ‘sudo’ for the user.
     shell = pkgs.zsh;
     openssh.authorizedKeys.keys = [
@@ -446,12 +446,12 @@ in {
   };
 
   # TwinDesk injects input through uinput on Wayland.
-  hardware.uinput.enable = true;
+  # hardware.uinput.enable = true; # TwinDesk disabled
 
   # Open ports in the firewall.
   # 47800/tcp + 47801/udp: TwinDesk control link and discovery.
-  networking.firewall.allowedTCPPorts = [2080 47800];
-  networking.firewall.allowedUDPPorts = [47801];
+  networking.firewall.allowedTCPPorts = [2080]; # 47800: TwinDesk (disabled)
+  # networking.firewall.allowedUDPPorts = [47801]; # TwinDesk (disabled)
   # Or disable the firewall altogether.
   # networking.firewall.enable = false;
 
