@@ -76,13 +76,13 @@ in
     gpg.enable = false;
     kube.enable = true;
     # vpn.enable = true;
-    # lang = {
-    #   go.enable = true;
-    #   nodejs.enable = true;
-    #   python.enable = true;
+    lang = {
+      go.enable = true;
+      nodejs.enable = true;
+      python.enable = true;
     #   cpp.enable = true;
     #   esp-idf.enable = true;
-    # };
+    };
     desktop = {
       enable = true;
       apps = with pkgs; [
