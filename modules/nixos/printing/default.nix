@@ -7,10 +7,26 @@
 with lib;
 let
   cfg = config.default.printing;
+
+  epsonscanConf = pkgs.writeText "epsonscan2.conf" ''
+    [Network]
+
+    IP=${cfg.address}
+  '';
 in
 {
   options.default.printing = with types; {
     enable = mkEnableOption "Epson L3250 network printer and scanner";
+
+    address = mkOption {
+      type = str;
+      default = "192.168.111.42";
+      description = ''
+        Printer IP.  It sits on another subnet (192.168.111.0/24, routed via
+        192.168.1.1), so mDNS/broadcast discovery cannot reach it; give it a
+        DHCP reservation on the router so this stays valid.
+      '';
+    };
 
     users = mkOption {
       type = listOf str;
@@ -20,14 +36,6 @@ in
   };
 
   config = mkIf cfg.enable {
-    # The printer gets its address from DHCP, so it is reached by its mDNS
-    # name ("EPSON L3250 Series") rather than an IP.  Avahi resolves that.
-    services.avahi = {
-      enable = true;
-      nssmdns4 = true;
-      openFirewall = true;
-    };
-
     services.printing = {
       enable = true;
       # epson-escpr ships Epson-L3250_Series-epson-escpr-en.ppd; the printer
@@ -42,7 +50,7 @@ in
           name = "Epson_L3250";
           description = "EPSON L3250 Series";
           location = "Network";
-          deviceUri = "dnssd://EPSON%20L3250%20Series._ipp._tcp.local/?uuid=cfe92100-67c4-11d4-a45f-5805d93bef6d";
+          deviceUri = "ipp://${cfg.address}:631/ipp/print";
           model = "epson-inkjet-printer-escpr/Epson-L3250_Series-epson-escpr-en.ppd";
           ppdOptions.PageSize = "A4";
         }
@@ -52,7 +60,8 @@ in
 
     # The L3250 has no eSCL/AirScan or WSD; it only speaks Epson's own
     # network protocol (TCP 1865), which needs epsonscan2 and its non-free
-    # network plugin.  epsonscan2 finds the scanner by broadcast.
+    # network plugin.  Its broadcast search does not cross subnets, so the
+    # scanner is listed in each user's ~/.epsonscan2/Network/epsonscan2.conf.
     hardware.sane = {
       enable = true;
       extraBackends = [
@@ -61,6 +70,19 @@ in
     };
 
     environment.systemPackages = [ pkgs.simple-scan ];
+
+    systemd.tmpfiles.rules = concatMap (
+      user:
+      let
+        home = config.users.users.${user}.home;
+        group = config.users.users.${user}.group;
+      in
+      [
+        "d ${home}/.epsonscan2 0755 ${user} ${group} -"
+        "d ${home}/.epsonscan2/Network 0755 ${user} ${group} -"
+        "L+ ${home}/.epsonscan2/Network/epsonscan2.conf - - - - ${epsonscanConf}"
+      ]
+    ) cfg.users;
 
     users.users = genAttrs cfg.users (_: {
       extraGroups = [

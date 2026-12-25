@@ -37,7 +37,7 @@
           lockOnStart = true; # system auto-logs in after power loss
         };
         niri = {
-          enable = true;
+          enable = false;
           autostart = [ "Throne" ];
           lockOnStart = true;
         };
@@ -56,12 +56,12 @@
       };
       wayland.shaders = {
         enable = true;
-        style = "vignette"; # try "crt" or "warm"
+        style = "warm"; # try "crt" or "vignette"
       };
       swaync.enable = true;
       nm-applet.enable = true;
       editor = {
-        vscode.enable = true;
+        vscode.enable = false;
         cursor.enable = false;
       };
       wine.enable = false;
