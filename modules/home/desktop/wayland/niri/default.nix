@@ -59,11 +59,20 @@ with lib; let
     ${pkgs.hyprlock}/bin/hyprlock "$@" &
     pid=$!
     ${pkgs.coreutils}/bin/sleep 2
+    ${optionalString cfg.screensaver.enable "${aerials}/bin/aerials stop"}
     kill -0 "$pid" 2>/dev/null && ${niri} msg action power-off-monitors
     wait "$pid"
   '');
   # Blank again if the screen was woken while locked and then left alone.
   blankIfLocked = "${pidof} hyprlock >/dev/null && ${niri} msg action power-off-monitors";
+  # Never start the screensaver underneath the lock screen.
+  screensaverUnlessLocked = "${pidof} hyprlock >/dev/null || ${aerials}/bin/aerials start";
+  aerials = pkgs.default.aerials.override {
+    emrooz = pkgs.default.emrooz.override {
+      themeColors = p;
+      cornerRadius = theme.rounding;
+    };
+  };
   pidof = "${pkgs.procps}/bin/pidof";
   loginctl = "${pkgs.systemd}/bin/loginctl";
   # The system niri (programs.niri), so `niri msg` matches the running compositor.
@@ -90,6 +99,22 @@ in {
       default = false;
       description = "Run hyprlock when niri starts (for use with display-manager auto-login)";
     };
+
+    lockAfter = mkOption {
+      type = ints.positive;
+      default = 300;
+      description = "Seconds of inactivity before the session locks";
+    };
+
+    screensaver = {
+      enable = mkEnableOption "the aerials video screensaver before the lock";
+
+      after = mkOption {
+        type = ints.positive;
+        default = 300;
+        description = "Seconds of inactivity before the screensaver starts; keep it below lockAfter";
+      };
+    };
   };
 
   config = mkIf cfg.enable {
@@ -99,22 +124,24 @@ in {
 
       swaybg
       hyprlock
-      xwayland-satellite
+      xwayland-satellite # started on demand by niri itself
+      bibata-cursors
 
       fastfetch
       libnotify
       playerctl
       pavucontrol
       brightnessctl
-    ];
+    ] ++ optional cfg.screensaver.enable aerials;
 
     services.playerctld.enable = true;
     services.cliphist.enable = true;
 
-    # After 5 min idle: lock with a 30 s grace period; lockBin powers the
-    # monitors off ~2 s in, so the screen is dark well before the grace ends and
-    # any input within it dismisses the lock without a password. While locked,
-    # re-blank after 30 s idle. niri only.
+    # Once idle: play the screensaver, if enabled, until any input. After
+    # lockAfter, lock with a 30 s grace period; lockBin powers the monitors off
+    # ~2 s in, so the screen is dark well before the grace ends and any input
+    # within it dismisses the lock without a password. While locked, re-blank
+    # after 30 s idle. niri only.
     systemd.user.services.swayidle-niri = {
       Unit = {
         Description = "swayidle (niri)";
@@ -123,15 +150,18 @@ in {
         ConditionEnvironment = ["WAYLAND_DISPLAY" "XDG_CURRENT_DESKTOP=niri"];
       };
       Service = {
-        ExecStart = concatStringsSep " " [
+        ExecStart = concatStringsSep " " ([
           # No -w: lockBin blocks until unlock, and with -w swayidle would queue
           # idle events behind it and replay them (e.g. power-off) after unlocking.
           "${pkgs.swayidle}/bin/swayidle"
           "timeout 30 ${escapeShellArg blankIfLocked}"
-          "timeout 300 ${escapeShellArg "${lockBin} --grace 30"}"
+        ] ++ optional cfg.screensaver.enable
+          "timeout ${toString cfg.screensaver.after} ${escapeShellArg screensaverUnlessLocked} resume ${escapeShellArg "${aerials}/bin/aerials stop"}"
+        ++ [
+          "timeout ${toString cfg.lockAfter} ${escapeShellArg "${lockBin} --grace 30"}"
           "before-sleep ${escapeShellArg "${loginctl} lock-session"}"
           "lock ${escapeShellArg "${lockBin}"}"
-        ];
+        ]);
         Restart = "always";
         RestartSec = 10;
       };
@@ -229,10 +259,13 @@ in {
 
         ${startupConfig}
 
-        spawn-at-startup "xwayland-satellite"
-
         screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
         prefer-no-csd
+
+        cursor {
+            xcursor-theme "Bibata-Modern-Ice"
+            xcursor-size 24
+        }
 
         window-rule {
             geometry-corner-radius ${toString theme.rounding}
@@ -242,6 +275,9 @@ in {
         window-rule {
             match app-id="^kitty$"
             opacity 0.9
+            background-effect {
+                blur true
+            }
         }
 
         window-rule {
@@ -286,6 +322,13 @@ in {
             open-floating true
             default-column-width { fixed 500; }
             default-window-height { fixed 900; }
+            block-out-from "screencast"
+        }
+
+        // Keep notifications out of screen shares.
+        layer-rule {
+            match namespace="^swaync"
+            block-out-from "screencast"
         }
 
         binds {
@@ -297,16 +340,19 @@ in {
             Mod+M { maximize-window-to-edges; }
             Mod+Shift+T { toggle-window-floating; }
             Mod+D { spawn "fuzzel"; }
-            Alt+E { spawn "wofi-emoji"; }
 
             Mod+R { spawn-sh "kitty --title='kitty-float' --override initial_window_width=100c --override initial_window_height=1c --hold"; }
             Mod+Ctrl+R { spawn-sh "kitty --title='kitty-float' --override initial_window_width=100c --override initial_window_height=40c --hold"; }
-            Mod+O { spawn-sh "kitty --title='kitty-float' --override initial_window_width=150c --override initial_window_height=42c zsh -ic 'zk edit --interactive'"; }
-            Mod+E { spawn-sh "kitty --title='kitty-float' --override initial_window_width=80c --override initial_window_height=20c qke"; }
 
             Mod+N { spawn "nautilus"; }
             Mod+T { spawn "Telegram"; }
             Mod+P { switch-preset-column-width; }
+            Mod+Minus { set-column-width "-10%"; }
+            Mod+Equal { set-column-width "+10%"; }
+            Mod+C { center-column; }
+            Mod+Shift+F { expand-column-to-available-width; }
+            Mod+W repeat=false { toggle-overview; }
+            Mod+Shift+Slash { show-hotkey-overlay; }
             Mod+S { focus-workspace "notes"; }
             Mod+Shift+S { move-column-to-workspace "notes"; }
             Mod+Ctrl+T { focus-workspace "term"; }
@@ -367,6 +413,7 @@ in {
             XF86AudioLowerVolume allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "5%-"; }
             XF86AudioRaiseVolume allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "5%+"; }
             XF86AudioMute allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle"; }
+            XF86AudioMicMute allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SOURCE@" "toggle"; }
             XF86AudioPrev allow-when-locked=true { spawn "playerctl" "previous"; }
             XF86AudioNext allow-when-locked=true { spawn "playerctl" "next"; }
             XF86AudioPlay allow-when-locked=true { spawn "playerctl" "play-pause"; }

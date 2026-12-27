@@ -570,7 +570,7 @@ in
               float = true;
             }
             {
-              match.class = "^(org.kde.polkit-kde-authentication-agent-1)$";
+              match.class = "^(polkit-mate-authentication-agent-1)$";
               float = true;
             }
             {
@@ -597,19 +597,12 @@ in
             (mkBind [ "mainMod" "m" ] ''hl.dsp.window.fullscreen({ mode = "maximized" })'')
             (mkBind [ "mainMod" "SHIFT" "t" ] ''hl.dsp.window.float({ action = "toggle" })'')
             (mkBind [ "mainMod" "d" ] (exec "fuzzel"))
-            (mkBind [ "ALT" "e" ] (exec "wofi-emoji"))
 
             (mkBind [ "mainMod" "r" ] (
               exec "kitty --title='kitty-float' --override initial_window_width=100c --override initial_window_height=1c --hold"
             ))
             (mkBind [ "mainMod" "CTRL" "r" ] (
               exec "kitty --title='kitty-float' --override initial_window_width=100c --override initial_window_height=40c --hold"
-            ))
-            (mkBind [ "mainMod" "o" ] (
-              exec "kitty --title='kitty-float' --override initial_window_width=150c --override initial_window_height=42c zsh -ic 'zk edit --interactive'"
-            ))
-            (mkBind [ "mainMod" "e" ] (
-              exec "kitty --title='kitty-float' --override initial_window_width=80c --override initial_window_height=20c qke"
             ))
 
             (mkBind [ "mainMod" "n" ] (exec "nautilus"))

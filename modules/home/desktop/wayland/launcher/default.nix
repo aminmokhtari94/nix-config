@@ -28,6 +28,8 @@ in
 
   config = mkIf cfg.enable (mkMerge [
     (mkIf (cfg.backend == "fuzzel") {
+      home.packages = [ pkgs.papirus-icon-theme ];
+
       programs.fuzzel = {
         enable = true;
         settings = {
@@ -69,12 +71,14 @@ in
             cursor-left = "Left Control+b";
             cursor-right = "Right Control+f";
             delete-prev = "BackSpace Control+h";
-            delete-next = "Delete Control+d";
-            delete-line-forward = "Control+k";
+            delete-next = "Delete";
+            # fuzzel rejects duplicate keys: free the defaults that are reused below
+            delete-line-forward = "none";
+            delete-line-backward = "none";
             prev = "Up Control+p Control+k";
             next = "Down Control+n Control+j";
             prev-page = "Page_Up KP_Page_Up Control+u";
-            next-page = "Page_Down KP_Page_Down Control+v Control+d";
+            next-page = "Page_Down KP_Page_Down Control+d";
             first = "Control+Home";
             last = "Control+End";
             execute = "Return KP_Enter";

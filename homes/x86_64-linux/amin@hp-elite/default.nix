@@ -94,11 +94,13 @@ in
         niri = {
           enable = true;
           autostart = [ "Throne" ];
+          screensaver.enable = true; # after 5 min
+          lockAfter = 15 * 60;
         };
       };
       browser.enable = true;
       kitty.enable = true;
-      gtk.enable = false;
+      gtk.enable = true;
       wayland.waybar.enable = true;
       wayland.ironbar = {
         enable = false;

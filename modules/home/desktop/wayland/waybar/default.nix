@@ -24,12 +24,19 @@ with lib; let
 
   swayncClient = "${pkgs.swaynotificationcenter}/bin/swaync-client";
 
+  emrooz = pkgs.default.emrooz.override {
+    themeColors = p;
+    cornerRadius = theme.rounding;
+  };
+
   baseConfig = {
     start_hidden = false;
     margin = "0";
     layer = "top";
     modules-left = [
+      # Waybar disables whichever one does not match the running compositor.
       "hyprland/workspaces"
+      "niri/workspaces"
       "mpris"
     ];
     modules-center = ["wlr/taskbar"];
@@ -58,6 +65,14 @@ with lib; let
       format = "{icon}";
       on-click = "activate";
       sort-by-number = true;
+      format-icons = {
+        "default" = "";
+        "active" = "";
+      };
+    };
+
+    "niri/workspaces" = {
+      format = "{icon}";
       format-icons = {
         "default" = "";
         "active" = "";
@@ -127,6 +142,7 @@ with lib; let
       interval = 60;
       format = "󰃮 {}";
       tooltip = false;
+      on-click = "${emrooz}/bin/emrooz";
     };
 
     clock = {
@@ -297,6 +313,7 @@ in {
 
   config = mkIf cfg.enable {
     home.packages = [
+      emrooz
       pkgs.jcal
       pkgs.noto-fonts
       pkgs.pavucontrol
