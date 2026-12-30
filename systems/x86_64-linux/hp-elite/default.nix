@@ -408,6 +408,8 @@ in {
     ];
   };
 
+  default.boot-splash.enable = true;
+
   default.v2ray = {
     enable = true;
   };
