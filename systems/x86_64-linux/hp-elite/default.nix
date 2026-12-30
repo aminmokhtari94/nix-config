@@ -10,6 +10,7 @@
     {
       fetchFromGitHub,
       kernel,
+      kernelModuleMakeFlags,
       lib,
       makeWrapper,
       python3,
@@ -44,17 +45,29 @@
                            ""
         '';
 
-        makeFlags = [
-          "KVERSION=${kernel.modDirVersion}"
-          "KDIR=${kernel.dev}/lib/modules/${kernel.modDirVersion}/build"
+        makeFlags =
+          kernelModuleMakeFlags
+          ++ [
+            "KVERSION=${kernel.modDirVersion}"
+            "KDIR=${kernel.dev}/lib/modules/${kernel.modDirVersion}/build"
+            "INSTALL_MOD_PATH=${placeholder "out"}"
+            "INSTALL_MOD_DIR=extra"
+            "INSTALL_MOD_STRIP=1"
+            "DEPMOD=true"
+          ];
+        # Stripping again after signing would drop the signature.
+        stripExclude = ["*.ko"];
+
+        # Install through kbuild: it signs the module and writes the
+        # xmm7360.ko.cer that NixOS needs since 26.11.
+        installFlags = [
+          "-C"
+          "${kernel.dev}/lib/modules/${kernel.modDirVersion}/build"
+          "M=$(PWD)"
         ];
+        installTargets = ["modules_install"];
 
-        installPhase = ''
-          runHook preInstall
-
-          install -D -m 444 xmm7360.ko \
-            "$out/lib/modules/${kernel.modDirVersion}/extra/xmm7360.ko"
-
+        postInstall = ''
           mkdir -p "$out/libexec/xmm7360-pci"
           cp -r rpc examples scripts xmm7360.ini.sample "$out/libexec/xmm7360-pci/"
 
@@ -66,8 +79,6 @@
             ])
           }/bin/python3 "$out/bin/xmm7360-up" \
             --add-flags "$out/libexec/xmm7360-pci/rpc/open_xdatachannel.py"
-
-          runHook postInstall
         '';
 
         meta = {

@@ -178,12 +178,6 @@
   #   enableSSHSupport = true;
   # };
 
-  programs.light = {
-    enable = true;
-    brightnessKeys.step = 5;
-    brightnessKeys.enable = true;
-  };
-
   nix.settings.trusted-users = [ "amin" ];
   nix.extraOptions = ''
     extra-substituters = https://nix-community.cachix.org

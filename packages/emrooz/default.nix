@@ -4,7 +4,7 @@
   runCommandLocal,
   writeText,
   quickshell,
-  vazir-fonts,
+  vazirmatn,
   coreutils,
   cornerRadius ? 10,
   themeColors ? {
@@ -42,7 +42,7 @@ let
     cp ${./jalali.js} $out/jalali.js
     cp ${theme} $out/theme.js
     for weight in Light Regular Bold; do
-      cp ${vazir-fonts}/share/fonts/truetype/Vazirmatn-$weight.ttf $out/fonts/
+      cp ${vazirmatn}/share/fonts/truetype/Vazirmatn-$weight.ttf $out/fonts/
     done
   '';
 in
