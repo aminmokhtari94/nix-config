@@ -35,6 +35,8 @@
           enable = true;
           autostart = [ "Throne" ];
           lockOnStart = true; # system auto-logs in after power loss
+          screensaver.enable = true; # after 5 min
+          lockAfter = 15 * 60;
         };
         niri = {
           enable = false;

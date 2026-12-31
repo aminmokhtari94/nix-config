@@ -50,6 +50,13 @@ let
   dpms = action: hyprDispatch ''hl.dsp.dpms({ action = "${action}" })'';
   dpmsOn = dpms "enable";
   dpmsOff = dpms "disable";
+  aerials = pkgs.default.aerials.override {
+    emrooz = pkgs.default.emrooz.override {
+      themeColors = p;
+      cornerRadius = theme.rounding;
+    };
+  };
+  screensaverStop = "${aerials}/bin/aerials stop";
   expandHome =
     path:
     if lib.hasPrefix "~/" path then config.home.homeDirectory + lib.removePrefix "~" path else path;
@@ -130,6 +137,22 @@ in
       description = "Run hyprlock when Hyprland starts (for use with display-manager auto-login)";
     };
 
+    lockAfter = mkOption {
+      type = ints.positive;
+      default = 300;
+      description = "Seconds of inactivity before the session locks; the monitors turn off a minute later";
+    };
+
+    screensaver = {
+      enable = mkEnableOption "the aerials video screensaver before the lock";
+
+      after = mkOption {
+        type = ints.positive;
+        default = 300;
+        description = "Seconds of inactivity before the screensaver starts; keep it below lockAfter";
+      };
+    };
+
     layout = mkOption {
       type = enum [
         "dwindle"
@@ -157,7 +180,8 @@ in
       playerctl
       pavucontrol
       #hyprland-qtutils
-    ];
+    ]
+    ++ optional cfg.screensaver.enable aerials;
 
     xdg.configFile."hypr/hyprland.conf" = {
       force = true;
@@ -178,17 +202,23 @@ in
           before_sleep_cmd = "hypr-kbd-layout-reset ; ${loginctl} lock-session";
           ignore_dbus_inhibit = false;
           lock_cmd = "${pidof} hyprlock || ${hyprlock}";
-          on_lock_cmd = "${pkgs.runtimeShell} -c ${lib.escapeShellArg "${sleep} 60; ${pidof} hyprlock >/dev/null && ${dpmsOff}"}";
+          on_lock_cmd = "${pkgs.runtimeShell} -c ${lib.escapeShellArg "${optionalString cfg.screensaver.enable "${screensaverStop}; "}${sleep} 60; ${pidof} hyprlock >/dev/null && ${dpmsOff}"}";
           on_unlock_cmd = dpmsOn;
         };
 
-        listener = [
+        listener = optional cfg.screensaver.enable {
+          timeout = cfg.screensaver.after;
+          # Never start it underneath the lock screen.
+          on-timeout = "${pidof} hyprlock >/dev/null || ${aerials}/bin/aerials start";
+          on-resume = screensaverStop;
+        }
+        ++ [
           {
-            timeout = 300;
+            timeout = cfg.lockAfter;
             on-timeout = "${hyprlock} --grace 15";
           }
           {
-            timeout = 360;
+            timeout = cfg.lockAfter + 60;
             on-timeout = dpmsOff;
             on-resume = dpmsOn;
           }
